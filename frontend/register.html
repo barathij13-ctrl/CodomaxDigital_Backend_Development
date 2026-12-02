@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Inkwell</title>
+  <meta name="description" content="Create your free Inkwell account and start sharing your ideas with the world." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ── -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">✦ Inkwell</a>
+      <div class="nav-links">
+        <a href="login.html" class="nav-btn btn-outline-nav">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Auth Page ── -->
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">✦ Inkwell</div>
+      <p class="auth-subtitle">Join thousands of writers & readers</p>
+
+      <h1 class="auth-heading">Create your account</h1>
+      <p style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">
+        Already have an account? <a href="login.html" style="color:var(--primary-light);font-weight:600;">Sign in</a>
+      </p>
+
+      <!-- Error / Success alert -->
+      <div id="register-alert" style="display:none;"></div>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input
+            class="form-input"
+            type="text"
+            id="username"
+            name="username"
+            placeholder="e.g. john_doe"
+            autocomplete="username"
+            required
+          />
+          <span class="form-hint">At least 3 characters. Used as your display name.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email address</label>
+          <input
+            class="form-input"
+            type="email"
+            id="email"
+            name="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input
+            class="form-input"
+            type="password"
+            id="password"
+            name="password"
+            placeholder="At least 6 characters"
+            autocomplete="new-password"
+            required
+            minlength="6"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm-password">Confirm Password</label>
+          <input
+            class="form-input"
+            type="password"
+            id="confirm-password"
+            name="confirm-password"
+            placeholder="Repeat your password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="register-btn">
+          <span class="btn-text">Create Account</span>
+          <span class="spinner"></span>
+        </button>
+      </form>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-footer">
+        By registering you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (isLoggedIn()) window.location.href = 'index.html';
+
+    const form    = document.getElementById('register-form');
+    const btn     = document.getElementById('register-btn');
+    const alertEl = document.getElementById('register-alert');
+
+    function showAlert(msg, type = 'error') {
+      alertEl.className = `alert alert-${type}`;
+      alertEl.textContent = msg;
+      alertEl.style.display = 'flex';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertEl.style.display = 'none';
+
+      const username = document.getElementById('username').value.trim();
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm  = document.getElementById('confirm-password').value;
+
+      // Client-side validation
+      if (!username || !email || !password || !confirm) {
+        return showAlert('Please fill in all fields.');
+      }
+      if (username.length < 3) {
+        return showAlert('Username must be at least 3 characters.');
+      }
+      if (password.length < 6) {
+        return showAlert('Password must be at least 6 characters.');
+      }
+      if (password !== confirm) {
+        return showAlert('Passwords do not match.');
+      }
+
+      setButtonLoading(btn, true);
+
+      try {
+        const data = await Auth.register(username, email, password);
+        showAlert(`Welcome, ${data.user.username}! Redirecting…`, 'success');
+        setTimeout(() => window.location.href = 'index.html', 1200);
+      } catch (err) {
+        showAlert(err.message || 'Registration failed. Please try again.');
+        setButtonLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

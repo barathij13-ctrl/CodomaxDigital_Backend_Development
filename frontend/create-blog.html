@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Post — Inkwell</title>
+  <meta name="description" content="Write and publish a new blog post on Inkwell." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ── -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">✦ Inkwell</a>
+      <div class="nav-links">
+        <span id="nav-user-label" style="font-size:0.85rem;color:var(--text-muted);font-weight:500;"></span>
+        <a href="index.html" class="nav-btn btn-outline-nav">← Back to Blogs</a>
+        <button id="logout-btn" class="nav-btn btn-outline-nav">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Create Blog Page ── -->
+  <main class="create-page">
+    <div class="page-header">
+      <h1 class="page-title">✦ New Post</h1>
+      <p class="page-desc">Share your ideas, stories, and knowledge with the world.</p>
+    </div>
+
+    <!-- Success / Error alert -->
+    <div id="create-alert" style="display:none;margin-bottom:1rem;"></div>
+
+    <form class="create-form" id="create-blog-form" novalidate>
+
+      <div class="form-group">
+        <label class="form-label" for="title">Post Title *</label>
+        <input
+          class="form-input"
+          type="text"
+          id="title"
+          name="title"
+          placeholder="Give your post a compelling title…"
+          maxlength="150"
+          required
+        />
+        <span class="form-hint" id="title-count">0 / 150 characters</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="category">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="General">General</option>
+          <option value="Technology">Technology</option>
+          <option value="Lifestyle">Lifestyle</option>
+          <option value="Science">Science</option>
+          <option value="Health">Health</option>
+          <option value="Travel">Travel</option>
+          <option value="Food">Food</option>
+          <option value="Finance">Finance</option>
+          <option value="Education">Education</option>
+          <option value="Entertainment">Entertainment</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="coverImage">Cover Image URL <span style="font-weight:400;text-transform:none;color:var(--text-muted);">(optional)</span></label>
+        <input
+          class="form-input"
+          type="url"
+          id="coverImage"
+          name="coverImage"
+          placeholder="https://example.com/image.jpg"
+        />
+        <span class="form-hint">Leave blank for an auto-generated gradient cover.</span>
+        <!-- Preview -->
+        <div id="image-preview" style="display:none;margin-top:0.75rem;border-radius:var(--radius-sm);overflow:hidden;height:160px;">
+          <img id="preview-img" src="" alt="Cover preview" style="width:100%;height:100%;object-fit:cover;" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="content">Content *</label>
+        <textarea
+          class="form-textarea"
+          id="content"
+          name="content"
+          placeholder="Start writing your post here…"
+          style="min-height:280px;"
+          required
+        ></textarea>
+        <span class="form-hint" id="content-count">0 characters</span>
+      </div>
+
+      <!-- Preview card -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="font-size:0.8rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.75rem;">Preview</div>
+        <div id="preview-card" style="
+          background:var(--bg-card);
+          border:1px solid var(--border);
+          border-radius:var(--radius-md);
+          padding:1.25rem;
+          min-height:80px;
+        ">
+          <div style="color:var(--text-muted);font-size:0.875rem;">Start typing to see a preview…</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:1rem;justify-content:flex-end;flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary" id="publish-btn">
+          <span class="btn-text">✦ Publish Post</span>
+          <span class="spinner"></span>
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Guard: must be logged in
+    if (!requireAuth()) { /* redirects handled inside */ }
+
+    // Set nav user label
+    const user = getUser();
+    const navLabel = document.getElementById('nav-user-label');
+    if (user && navLabel) navLabel.textContent = `Hi, ${user.username}`;
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      clearAuth();
+      window.location.href = 'login.html';
+    });
+
+    // ── Character counters ─────────────────────────────────
+    const titleInput   = document.getElementById('title');
+    const contentInput = document.getElementById('content');
+    const titleCount   = document.getElementById('title-count');
+    const contentCount = document.getElementById('content-count');
+
+    titleInput.addEventListener('input', () => {
+      const len = titleInput.value.length;
+      titleCount.textContent = `${len} / 150 characters`;
+      updatePreview();
+    });
+
+    contentInput.addEventListener('input', () => {
+      contentCount.textContent = `${contentInput.value.length} characters`;
+      updatePreview();
+    });
+
+    // ── Live preview ───────────────────────────────────────
+    function updatePreview() {
+      const title   = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      const card    = document.getElementById('preview-card');
+
+      if (!title && !content) {
+        card.innerHTML = `<div style="color:var(--text-muted);font-size:0.875rem;">Start typing to see a preview…</div>`;
+        return;
+      }
+
+      card.innerHTML = `
+        ${title ? `<div style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:0.5rem;">${escapeHtml(title)}</div>` : ''}
+        ${content ? `<div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.6;">${escapeHtml(content.substring(0, 200))}${content.length > 200 ? '…' : ''}</div>` : ''}
+      `;
+    }
+
+    // ── Cover image preview ────────────────────────────────
+    document.getElementById('coverImage').addEventListener('input', (e) => {
+      const url = e.target.value.trim();
+      const previewDiv = document.getElementById('image-preview');
+      const previewImg = document.getElementById('preview-img');
+
+      if (url) {
+        previewImg.src = url;
+        previewImg.onload  = () => previewDiv.style.display = 'block';
+        previewImg.onerror = () => previewDiv.style.display = 'none';
+      } else {
+        previewDiv.style.display = 'none';
+      }
+    });
+
+    // ── Form submission ────────────────────────────────────
+    const form    = document.getElementById('create-blog-form');
+    const btn     = document.getElementById('publish-btn');
+    const alertEl = document.getElementById('create-alert');
+
+    function showAlert(msg, type = 'error') {
+      alertEl.className = `alert alert-${type}`;
+      alertEl.textContent = msg;
+      alertEl.style.display = 'flex';
+      alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertEl.style.display = 'none';
+
+      const title      = titleInput.value.trim();
+      const content    = contentInput.value.trim();
+      const category   = document.getElementById('category').value;
+      const coverImage = document.getElementById('coverImage').value.trim();
+
+      if (!title) return showAlert('Please enter a title for your post.');
+      if (content.length < 10) return showAlert('Content must be at least 10 characters.');
+
+      setButtonLoading(btn, true);
+
+      try {
+        const data = await Blogs.create({ title, content, category, coverImage });
+        showAlert('🎉 Post published successfully!', 'success');
+        form.reset();
+        document.getElementById('preview-card').innerHTML = `<div style="color:var(--text-muted);font-size:0.875rem;">Start typing to see a preview…</div>`;
+        titleCount.textContent = '0 / 150 characters';
+        contentCount.textContent = '0 characters';
+        setTimeout(() => window.location.href = 'index.html', 1500);
+      } catch (err) {
+        showAlert(err.message || 'Failed to publish. Please try again.');
+        setButtonLoading(btn, false);
+      }
+    });
+
+    function escapeHtml(str = '') {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>
